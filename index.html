@@ -71,7 +71,7 @@ small{display:block;font-size:11px;color:var(--muted)}
 .stepRow{display:flex;justify-content:space-between;align-items:center;padding:8px 20px;border-bottom:1px solid var(--sub)}
 .step{width:40px;height:40px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:18px;font-weight:800}
 .num{width:84px;text-align:center;font-size:20px;font-weight:800;padding:8px 4px;border:1px solid var(--line);background:var(--surf);color:var(--text)}
-.inp{width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--line);background:var(--surf);color:var(--text)}
+.inp{width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--line);background:var(--surf);color:var(--text);-webkit-appearance:none;appearance:none;border-radius:0}
 .swatch{display:block;height:44px;border:2px solid transparent}
 .swatch.on{border-color:var(--text)}
 nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--text);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
@@ -122,7 +122,169 @@ const FOODS=[
 {id:'dzus',name:'Pomerančový džus',k:45,p:0.7,c:10,f:0.2,g:250,u:'ml'},
 {id:'jablko',name:'Jablko',k:52,p:0.3,c:14,f:0.2,g:150},
 {id:'arasid',name:'Arašídové máslo',k:588,p:25,c:20,f:50,g:15},
-{id:'tvaroh',name:'Tvaroh polotučný',k:118,p:12,c:4,f:6,g:125}
+{id:'tvaroh',name:'Tvaroh polotučný',k:118,p:12,c:4,f:6,g:125},
+{id:'chlebkm',name:'Chléb konzumní kmínový',k:240,p:8,c:48,f:1.2,g:50},
+{id:'rohlik',name:'Rohlík bílý',k:290,p:9.5,c:56,f:3,g:43},
+{id:'grahamr',name:'Grahamový rohlík',k:255,p:10,c:45,f:3.5,g:60},
+{id:'toast',name:'Toustový chléb',k:265,p:8,c:49,f:3.5,g:25},
+{id:'bageta',name:'Bageta',k:270,p:9,c:55,f:1.5,g:80},
+{id:'kaiserka',name:'Kaiserka',k:285,p:9,c:56,f:2.5,g:60},
+{id:'knackebrot',name:'Knäckebrot žitný',k:340,p:9,c:64,f:1.8,g:12},
+{id:'tortila',name:'Tortilla pšeničná',k:310,p:8,c:52,f:7.5,g:60},
+{id:'musli',name:'Müsli s ovocem',k:360,p:9,c:66,f:6,g:60},
+{id:'cornfl',name:'Kukuřičné lupínky',k:375,p:7,c:84,f:0.9,g:40},
+{id:'testoviny',name:'Těstoviny, vařené',k:150,p:5.5,c:30,f:0.9,g:200},
+{id:'spagety',name:'Špagety celozrnné, vařené',k:135,p:5.5,c:27,f:1,g:200},
+{id:'ryzebasm',name:'Rýže basmati, vařená',k:125,p:2.8,c:27,f:0.4,g:200},
+{id:'ryzenat',name:'Rýže natural, vařená',k:112,p:2.6,c:23,f:0.9,g:200},
+{id:'kuskus',name:'Kuskus, vařený',k:112,p:3.8,c:23,f:0.2,g:180},
+{id:'bulgur',name:'Bulgur, vařený',k:83,p:3.1,c:19,f:0.2,g:180},
+{id:'quinoa',name:'Quinoa, vařená',k:120,p:4.4,c:21,f:1.9,g:180},
+{id:'pohanka',name:'Pohanka, vařená',k:92,p:3.4,c:20,f:0.6,g:180},
+{id:'jahly',name:'Jáhly, vařené',k:119,p:3.5,c:24,f:1,g:180},
+{id:'bramkase',name:'Bramborová kaše',k:95,p:2,c:13,f:4,g:250},
+{id:'hranolky',name:'Hranolky',k:312,p:3.4,c:41,f:15,g:150},
+{id:'bramknedl',name:'Bramborový knedlík',k:150,p:3.5,c:32,f:0.8,g:160},
+{id:'bataty',name:'Batáty, pečené',k:90,p:2,c:21,f:0.2,g:200},
+{id:'krupice',name:'Krupicová kaše',k:110,p:4,c:17,f:3,g:300},
+{id:'palacinky',name:'Palačinky',k:225,p:6,c:30,f:9,g:100},
+{id:'krkpec',name:'Kuřecí stehno, pečené',k:215,p:24,c:0,f:13,g:180},
+{id:'kurprk',name:'Kuřecí prsní řízek, smažený',k:250,p:20,c:13,f:13,g:150},
+{id:'krutpr',name:'Krůtí prsa, pečená',k:135,p:29,c:0,f:1.7,g:150},
+{id:'vepkot',name:'Vepřová kotleta, pečená',k:230,p:27,c:0,f:13,g:150},
+{id:'vepkrk',name:'Vepřová krkovice, pečená',k:275,p:24,c:0,f:20,g:150},
+{id:'vepriz',name:'Vepřový řízek, smažený',k:290,p:18,c:14,f:18,g:150},
+{id:'hovzad',name:'Hovězí zadní, dušené',k:180,p:30,c:0,f:6.5,g:150},
+{id:'mlete',name:'Mleté maso mix, pečené',k:260,p:24,c:0,f:18,g:120},
+{id:'sekana',name:'Sekaná',k:240,p:15,c:8,f:16,g:150},
+{id:'gulas',name:'Hovězí guláš',k:130,p:11,c:5,f:7,g:250},
+{id:'vepknzel',name:'Vepřo knedlo zelo (porce)',k:180,p:9,c:18,f:8,g:400},
+{id:'rajska',name:'Rajská omáčka s hovězím',k:120,p:8,c:9,f:6,g:250},
+{id:'kure_paprika',name:'Kuře na paprice',k:135,p:13,c:4,f:7,g:250},
+{id:'spanel',name:'Španělský ptáček',k:180,p:14,c:4,f:12,g:200},
+{id:'smazsyr',name:'Smažený sýr',k:330,p:17,c:18,f:21,g:150},
+{id:'tatarka',name:'Tatarská omáčka',k:480,p:1,c:5,f:50,g:30},
+{id:'salam',name:'Šunka dušená',k:110,p:18,c:1,f:3.5,g:50},
+{id:'salamvys',name:'Salám vysočina',k:470,p:20,c:1,f:43,g:30},
+{id:'parky',name:'Párky',k:260,p:12,c:2,f:23,g:100},
+{id:'klobasa',name:'Klobása',k:300,p:14,c:1,f:27,g:120},
+{id:'slanina',name:'Slanina, opečená',k:540,p:37,c:1.4,f:42,g:20},
+{id:'tunak',name:'Tuňák ve vlastní šťávě',k:116,p:26,c:0,f:1,g:80},
+{id:'treska',name:'Treska, pečená',k:105,p:23,c:0,f:0.9,g:150},
+{id:'krevety',name:'Krevety, vařené',k:99,p:24,c:0.2,f:0.3,g:100},
+{id:'makrela',name:'Makrela uzená',k:305,p:19,c:0,f:25,g:100},
+{id:'sardinky',name:'Sardinky v oleji',k:208,p:25,c:0,f:11,g:80},
+{id:'vejbil',name:'Vaječný bílek',k:52,p:11,c:0.7,f:0.2,g:35},
+{id:'vejmich',name:'Míchaná vejce',k:165,p:11,c:1.6,f:12,g:150},
+{id:'omeleta',name:'Omeleta',k:155,p:11,c:0.7,f:12,g:150},
+{id:'eidam',name:'Eidam 30 %',k:265,p:30,c:0,f:16,g:30},
+{id:'eidam45',name:'Eidam 45 %',k:350,p:26,c:0,f:27,g:30},
+{id:'gouda',name:'Gouda',k:356,p:25,c:2,f:27,g:30},
+{id:'mozz',name:'Mozzarella',k:255,p:18,c:2.2,f:19,g:125},
+{id:'mozzlight',name:'Mozzarella light',k:165,p:19,c:2,f:9,g:125},
+{id:'parmazan',name:'Parmazán',k:392,p:36,c:0,f:28,g:10},
+{id:'balkan',name:'Balkánský sýr',k:250,p:15,c:1,f:21,g:50},
+{id:'cottage',name:'Cottage cheese',k:98,p:11,c:3.4,f:4.3,g:150},
+{id:'lucina',name:'Lučina',k:240,p:10,c:3,f:21,g:30},
+{id:'tavsyr',name:'Tavený sýr',k:270,p:12,c:5,f:22,g:25},
+{id:'hermelin',name:'Hermelín',k:300,p:20,c:0.5,f:24,g:60},
+{id:'olomtvar',name:'Olomoucké tvarůžky',k:130,p:30,c:0,f:0.6,g:50},
+{id:'tvarohnt',name:'Tvaroh netučný',k:75,p:13,c:4,f:0.5,g:125},
+{id:'jogbil',name:'Bílý jogurt 3 %',k:65,p:3.6,c:4.7,f:3.3,g:150},
+{id:'jogrek',name:'Řecký jogurt 10 %',k:125,p:5,c:4,f:10,g:150},
+{id:'jogovoc',name:'Ovocný jogurt',k:100,p:3.5,c:14,f:3,g:150},
+{id:'kefir',name:'Kefír',k:55,p:3.4,c:4.5,f:2.5,g:250,u:'ml'},
+{id:'acidko',name:'Acidofilní mléko',k:50,p:3.3,c:4.6,f:1.6,g:250,u:'ml'},
+{id:'mlekopln',name:'Mléko plnotučné',k:64,p:3.3,c:4.7,f:3.6,g:250,u:'ml'},
+{id:'mlekoovs',name:'Ovesné mléko',k:45,p:0.5,c:6.5,f:1.5,g:250,u:'ml'},
+{id:'smetana',name:'Smetana na vaření 12 %',k:135,p:2.9,c:4.3,f:12,g:50,u:'ml'},
+{id:'zakys',name:'Zakysaná smetana',k:200,p:2.8,c:3.5,f:20,g:30},
+{id:'maslo',name:'Máslo',k:745,p:0.7,c:0.6,f:82,g:10},
+{id:'olejol',name:'Olivový olej',k:884,p:0,c:0,f:100,g:10,u:'ml'},
+{id:'olejrep',name:'Řepkový olej',k:884,p:0,c:0,f:100,g:10,u:'ml'},
+{id:'majonez',name:'Majonéza',k:680,p:1,c:3,f:74,g:15},
+{id:'kecup',name:'Kečup',k:105,p:1.3,c:24,f:0.2,g:20},
+{id:'horcice',name:'Hořčice',k:90,p:6,c:6,f:5,g:15},
+{id:'med',name:'Med',k:304,p:0.3,c:82,f:0,g:20},
+{id:'dzem',name:'Džem',k:250,p:0.4,c:61,f:0.1,g:20},
+{id:'nutela',name:'Nugátová pomazánka',k:540,p:6,c:57,f:31,g:15},
+{id:'cukr',name:'Cukr',k:400,p:0,c:100,f:0,g:5},
+{id:'hruska',name:'Hruška',k:57,p:0.4,c:15,f:0.1,g:170},
+{id:'pomeranc',name:'Pomeranč',k:47,p:0.9,c:12,f:0.1,g:180},
+{id:'mandarinka',name:'Mandarinka',k:53,p:0.8,c:13,f:0.3,g:80},
+{id:'kiwi',name:'Kiwi',k:61,p:1.1,c:15,f:0.5,g:75},
+{id:'jahody',name:'Jahody',k:32,p:0.7,c:7.7,f:0.3,g:150},
+{id:'boruvky',name:'Borůvky',k:57,p:0.7,c:14,f:0.3,g:125},
+{id:'maliny',name:'Maliny',k:52,p:1.2,c:12,f:0.7,g:125},
+{id:'hrozny',name:'Hroznové víno',k:69,p:0.7,c:18,f:0.2,g:150},
+{id:'meloun',name:'Meloun vodní',k:30,p:0.6,c:7.6,f:0.2,g:300},
+{id:'ananas',name:'Ananas',k:50,p:0.5,c:13,f:0.1,g:150},
+{id:'mango',name:'Mango',k:60,p:0.8,c:15,f:0.4,g:150},
+{id:'svestky',name:'Švestky',k:46,p:0.7,c:11,f:0.3,g:150},
+{id:'merunky',name:'Meruňky',k:48,p:1.4,c:11,f:0.4,g:120},
+{id:'tresne',name:'Třešně',k:63,p:1.1,c:16,f:0.2,g:150},
+{id:'grep',name:'Grapefruit',k:42,p:0.8,c:11,f:0.1,g:250},
+{id:'datle',name:'Datle sušené',k:282,p:2.5,c:75,f:0.4,g:30},
+{id:'rozinky',name:'Rozinky',k:299,p:3.1,c:79,f:0.5,g:30},
+{id:'rajce',name:'Rajče',k:18,p:0.9,c:3.9,f:0.2,g:120},
+{id:'okurka',name:'Okurka salátová',k:15,p:0.7,c:3.6,f:0.1,g:150},
+{id:'paprika',name:'Paprika červená',k:31,p:1,c:6,f:0.3,g:150},
+{id:'mrkev',name:'Mrkev',k:41,p:0.9,c:10,f:0.2,g:80},
+{id:'brokolice',name:'Brokolice, vařená',k:35,p:2.4,c:7,f:0.4,g:200},
+{id:'kvetak',name:'Květák, vařený',k:23,p:1.8,c:4,f:0.5,g:200},
+{id:'spenat',name:'Špenát',k:23,p:2.9,c:3.6,f:0.4,g:100},
+{id:'salat',name:'Ledový salát',k:14,p:0.9,c:3,f:0.1,g:80},
+{id:'cibule',name:'Cibule',k:40,p:1.1,c:9,f:0.1,g:50},
+{id:'cesnek',name:'Česnek',k:149,p:6.4,c:33,f:0.5,g:5},
+{id:'cuketa',name:'Cuketa',k:17,p:1.2,c:3.1,f:0.3,g:200},
+{id:'zeli',name:'Zelí kysané',k:19,p:0.9,c:4.3,f:0.1,g:150},
+{id:'fazolky',name:'Zelené fazolky',k:31,p:1.8,c:7,f:0.2,g:150},
+{id:'hrasek',name:'Hrášek',k:81,p:5.4,c:14,f:0.4,g:100},
+{id:'kukurice',name:'Kukuřice sterilovaná',k:86,p:3.3,c:19,f:1.4,g:80},
+{id:'houby',name:'Žampiony',k:22,p:3.1,c:3.3,f:0.3,g:100},
+{id:'zelsalat',name:'Zeleninový salát s dresinkem',k:70,p:1.2,c:5,f:5,g:200},
+{id:'coleslaw',name:'Coleslaw',k:150,p:1,c:10,f:12,g:100},
+{id:'cocka',name:'Čočka, vařená',k:116,p:9,c:20,f:0.4,g:200},
+{id:'fazole',name:'Fazole, vařené',k:127,p:8.7,c:23,f:0.5,g:200},
+{id:'cizrna',name:'Cizrna, vařená',k:164,p:8.9,c:27,f:2.6,g:150},
+{id:'tofu',name:'Tofu',k:144,p:15,c:3,f:8.7,g:100},
+{id:'humus',name:'Hummus',k:166,p:8,c:14,f:10,g:50},
+{id:'mandle',name:'Mandle',k:579,p:21,c:22,f:50,g:25},
+{id:'vlasoreh',name:'Vlašské ořechy',k:654,p:15,c:14,f:65,g:25},
+{id:'kesu',name:'Kešu',k:553,p:18,c:30,f:44,g:25},
+{id:'arasidy',name:'Arašídy pražené',k:585,p:24,c:21,f:50,g:25},
+{id:'slunecn',name:'Slunečnicová semínka',k:584,p:21,c:20,f:51,g:15},
+{id:'chia',name:'Chia semínka',k:486,p:17,c:42,f:31,g:15},
+{id:'cokhor',name:'Hořká čokoláda 70 %',k:600,p:8,c:46,f:43,g:20},
+{id:'cokml',name:'Mléčná čokoláda',k:535,p:7.7,c:59,f:30,g:20},
+{id:'susenky',name:'Sušenky máslové',k:480,p:7,c:68,f:20,g:30},
+{id:'oplatky',name:'Oplatky',k:520,p:6,c:60,f:28,g:40},
+{id:'kolac',name:'Koláč',k:340,p:7,c:50,f:12,g:80},
+{id:'buchta',name:'Buchta',k:330,p:7,c:52,f:10,g:90},
+{id:'zmrzlina',name:'Zmrzlina smetanová',k:210,p:3.5,c:24,f:11,g:100},
+{id:'chipsy',name:'Chipsy',k:540,p:6,c:52,f:34,g:30},
+{id:'popcorn',name:'Popcorn',k:390,p:10,c:62,f:11,g:30},
+{id:'proteinb',name:'Proteinová tyčinka',k:360,p:33,c:35,f:10,g:60},
+{id:'syrovatka',name:'Proteinový nápoj (syrovátka)',k:380,p:78,c:8,f:5,g:30},
+{id:'pizza',name:'Pizza Margherita',k:250,p:11,c:30,f:9.5,g:300},
+{id:'burger',name:'Hamburger',k:255,p:13,c:28,f:10,g:220},
+{id:'kebab',name:'Kebab v pitě',k:220,p:12,c:20,f:10,g:350},
+{id:'smazkyr',name:'Bramboráky',k:230,p:4,c:25,f:13,g:150},
+{id:'polevka',name:'Polévka zeleninová',k:35,p:1.2,c:5,f:1,g:300,u:'ml'},
+{id:'gulpol',name:'Gulášová polévka',k:65,p:4,c:5,f:3,g:300,u:'ml'},
+{id:'kulajda',name:'Kulajda',k:90,p:3,c:7,f:5.5,g:300,u:'ml'},
+{id:'vino',name:'Víno bílé',k:82,p:0.1,c:2.6,f:0,g:150,u:'ml'},
+{id:'vinoc',name:'Víno červené',k:85,p:0.1,c:2.6,f:0,g:150,u:'ml'},
+{id:'pivo12',name:'Pivo 12°',k:43,p:0.5,c:4,f:0,g:500,u:'ml'},
+{id:'nealko',name:'Pivo nealkoholické',k:25,p:0.3,c:5.5,f:0,g:500,u:'ml'},
+{id:'kola',name:'Cola',k:42,p:0,c:10.6,f:0,g:330,u:'ml'},
+{id:'kolazero',name:'Cola zero',k:0.3,p:0,c:0,f:0,g:330,u:'ml'},
+{id:'limonada',name:'Limonáda',k:40,p:0,c:10,f:0,g:330,u:'ml'},
+{id:'kava',name:'Káva černá',k:2,p:0.1,c:0,f:0,g:150,u:'ml'},
+{id:'latte',name:'Caffè latte',k:55,p:3,c:5,f:2.5,g:250,u:'ml'},
+{id:'caj',name:'Čaj neslazený',k:1,p:0,c:0.2,f:0,g:250,u:'ml'},
+{id:'smoothie',name:'Ovocné smoothie',k:55,p:0.7,c:12,f:0.2,g:250,u:'ml'},
+{id:'kakao',name:'Kakao s mlékem',k:80,p:3.5,c:11,f:2.5,g:250,u:'ml'}
 ];
 const FM=Object.fromEntries(FOODS.map(f=>[f.id,f]));
 const FAVS=['cappu','vlocky','banan','skyr','kure','vejce','pivo'];
@@ -135,7 +297,7 @@ const SAMPLE_OUT=[2610,2400,2550,2720,2590,2680];
 const WT=[85.4,85.0,84.3,84.1,83.5,83.0,82.6];
 const DAYS=['Pá','So','Ne','Po','Út','St','Čt'];
 const KEY='kalorie-standalone-v1';
-const PERSIST=['entries','activities','alcohol','water','weight','height','age','sex','goal','rate','budget','fast','bg','meal','tab'];
+const PERSIST=['foods','entries','activities','alcohol','water','weight','height','age','sex','goal','rate','budget','fast','bg','meal','tab'];
 
 let uidSeq=0;
 const newUid=()=>'u'+Date.now().toString(36)+(uidSeq++);
@@ -146,7 +308,7 @@ function defaults(){
     tab:'today',meal:'vecere',
     entries:[['vlocky',60,'snidane'],['banan',120,'snidane'],['mleko',250,'snidane'],['kure',150,'obed'],['ryze',200,'obed'],['avokado',70,'obed'],['skyr',150,'svacina'],['jablko',150,'svacina']].map(x=>mk(x[0],x[1],x[2])),
     activities:[{uid:'a900',name:'Běh',min:45,sec:0,dur:'45 min',kcal:520,meta:'Z hodinek · 6:10 · Ø tep 152 · 7,4 km'}],
-    alcohol:[],water:1250,weight:82,height:182,age:34,sex:'m',goal:'lose',rate:0.5,budget:'day',fast:false,bg:'cream'
+    foods:[],alcohol:[],water:1250,weight:82,height:182,age:34,sex:'m',goal:'lose',rate:0.5,budget:'day',fast:false,bg:'cream'
   };
 }
 function load(){
@@ -162,7 +324,8 @@ function save(){
 }
 
 let S=load();
-let T={photo:null,sheet:null,plus:false,foodTab:'search',query:'',sel:null,grams:100,quick:'',act:'beh',actInt:1,am:30,as:0,ad:0,statsMode:'pv',toast:''};
+S.foods.forEach(f=>{FM[f.id]=f;});
+let T={off:null,offQ:'',offBusy:false,offErr:'',photo:null,sheet:null,plus:false,foodTab:'search',query:'',sel:null,grams:100,quick:'',act:'beh',actInt:1,am:30,as:0,ad:0,statsMode:'pv',toast:''};
 let toastTimer=null;
 
 const f0=v=>Math.round(v).toLocaleString('cs-CZ');
@@ -380,6 +543,68 @@ function photoBlock(){
   return `<div style="padding:14px 20px 4px"><label class="btn" style="display:inline-block;margin:0;cursor:pointer">📷 Vyfotit nebo vybrat fotku<input type="file" accept="image/*" capture="environment" data-in="photo" style="display:none"></label></div>${T.photo?`<div style="padding:8px 20px 0"><img src="${T.photo}" style="width:100%;max-height:240px;object-fit:cover;border:1px solid var(--line)"></div>`:''}<p class="note">Automatické rozpoznání zatím není. Fotku uložíme k jídlu, potravinu a gramy vyberte níže.</p>`;
 }
 
+function foodRow(f){
+  const sub=(f.brand?esc(f.brand)+' · ':'')+`${f.g} ${f.u||'g'} · B ${Math.round(f.p*f.g/100)} · S ${Math.round(f.c*f.g/100)} · T ${Math.round(f.f*f.g/100)} g`;
+  return `<button class="r1" data-a="pick" data-v="${esc(f.id)}"><span><b style="font-size:15px">${esc(f.name)}</b><br><span class="muted small">${sub}</span></span><b>${f0(f.k*f.g/100)}</b></button>`;
+}
+function offBlock(){
+  const q=T.query.trim();
+  const head=`<small style="padding:14px 20px 6px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;border-top:2px solid var(--line);margin-top:8px">Balené výrobky · Open Food Facts</small>`;
+  if(T.offBusy)return head+`<p class="note" style="border:0">Hledám „${esc(T.offQ)}“…</p>`;
+  if(T.off&&T.offQ===q){
+    const list=T.off.map(foodRow).join('');
+    return head+(list||`<p class="note" style="border:0">Nic nenalezeno. Zkuste jiné slovo nebo čárový kód z obalu.</p>`)+`<p class="note">Údaje doplňují dobrovolníci, u výrobku vždy zkontrolujte kcal na obalu. Vybraný výrobek se uloží do telefonu a příště ho najdete i bez internetu.</p>`;
+  }
+  const err=T.offErr?`<p class="note" style="border:0;color:var(--acc2)">${esc(T.offErr)}</p>`:'';
+  return head+err+`<div style="padding:4px 20px 16px"><button class="btn" style="margin:0" data-a="offSearch">${/^\d{8,14}$/.test(q)?'Najít čárový kód '+esc(q):'Hledat „'+esc(q)+'“ v balených výrobcích'}</button></div>`;
+}
+const OFF_FIELDS='code,product_name,product_name_cs,generic_name_cs,brands,quantity,serving_quantity,nutriments';
+function offToFood(p){
+  const n=p.nutriments||{};
+  let k=n['energy-kcal_100g'];
+  if(k==null&&n.energy_100g!=null)k=n.energy_100g/4.184;
+  const name=(p.product_name_cs||p.product_name||p.generic_name_cs||'').trim();
+  if(k==null||!name||!p.code)return null;
+  const unit=/\b\d+([.,]\d+)?\s*(ml|cl|l)\b/i.test(p.quantity||'')?'ml':'g';
+  let g=Math.round(Number(p.serving_quantity));
+  if(!(g>0&&g<=1000))g=100;
+  const r=v=>Math.round((Number(v)||0)*10)/10;
+  return {id:'off'+p.code,off:true,code:p.code,name,brand:(p.brands||'').split(',')[0].trim(),k:Math.round(Number(k)),p:r(n.proteins_100g),c:r(n.carbohydrates_100g),f:r(n.fat_100g),g,u:unit};
+}
+async function offSearch(){
+  const q=T.query.trim();
+  if(!q||T.offBusy)return;
+  if(!navigator.onLine){T.offErr='Jste offline. Hledání v balených výrobcích potřebuje internet.';render();return;}
+  T.offBusy=true;T.offQ=q;T.offErr='';render();
+  try{
+    let foods=[];
+    if(/^\d{8,14}$/.test(q)){
+      const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${q}.json?fields=${OFF_FIELDS}&lc=cs`);
+      if(r.status===429)throw new Error('limit');
+      const j=await r.json();
+      if(j&&j.product){const f=offToFood({...j.product,code:j.product.code||q});if(f)foods=[f];}
+    }else{
+      const url=`https://cz.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&lc=cs&cc=cz&fields=${OFF_FIELDS}`;
+      const r=await fetch(url);
+      if(r.status===429)throw new Error('limit');
+      if(!r.ok)throw new Error('http');
+      const j=await r.json();
+      const seen=new Set();
+      foods=(j.products||[]).map(offToFood).filter(f=>f&&!seen.has(f.id)&&seen.add(f.id));
+    }
+    foods.forEach(f=>{if(!FM[f.id])FM[f.id]=f;});
+    T.off=foods;
+  }catch(e){
+    T.off=null;
+    T.offErr=e.message==='limit'?'Databáze teď hlásí moc dotazů. Zkuste to za minutu.':'Hledání se nepovedlo. Zkontrolujte připojení a zkuste to znovu.';
+  }
+  T.offBusy=false;render();
+}
+function rememberFood(f){
+  if(!f||!f.off||S.foods.some(x=>x.id===f.id))return;
+  S.foods=[f,...S.foods].slice(0,300);
+}
+
 function viewFood(){
   const C=calc();
   const meals=`<div class="segs" style="display:grid;grid-template-columns:repeat(4,1fr)">${MEALS.map(m=>`<button class="seg${S.meal===m.key?' on':''}" style="padding:10px 4px;font-size:12px" data-a="meal" data-v="${m.key}">${m.name}</button>`).join('')}</div>`;
@@ -387,19 +612,21 @@ function viewFood(){
   let body='';
   if(T.foodTab==='search'||T.foodTab==='photo'){
     if(T.sel){
-      const f=FM[T.sel];const r=T.grams/100;
+      const f=FM[T.sel];const r=T.grams/100;const src=f.off?`<small>${esc(f.brand||'')}${f.brand?' · ':''}Open Food Facts</small>`:'';
       const after=C.remaining-f.k*r;
-      body=`<div style="padding:16px 20px"><button class="btn" data-a="clearSel" style="margin:0 0 8px">‹ Zpět na výsledky</button><h2>${f.name}</h2><small>${f.k} kcal / 100 ${f.u||'g'}</small></div>
+      body=`<div style="padding:16px 20px"><button class="btn" data-a="clearSel" style="margin:0 0 8px">‹ Zpět na výsledky</button><h2>${esc(f.name)}</h2>${src}<small>${f0(f.k)} kcal / 100 ${f.u||'g'}</small></div>
       <div class="stepRow" style="border-top:2px solid var(--line)"><span>Množství</span><span class="row"><button class="step" data-a="gstep" data-v="-1">−</button><span style="width:100px;text-align:center;font-size:20px;font-weight:800">${T.grams} ${f.u||'g'}</span><button class="step" data-a="gstep" data-v="1">+</button></span></div>
       <div class="trio" style="border-top:2px solid var(--line)"><div><small>Energie</small><b>${f0(f.k*r)}</b></div><div><small>Bílk.</small><b style="font-size:16px">${Math.round(f.p*r)} g</b></div><div><small>Sach. / tuky</small><b style="font-size:16px">${Math.round(f.c*r)} / ${Math.round(f.f*r)} g</b></div></div>
       <p class="note">Po přidání zbývá ${sgn(after)} kcal do denního cíle.</p>
       <div style="padding:0 20px 20px"><button class="btnBig" data-a="addSel"><span>Přidat do: ${MEALS.find(m=>m.key===S.meal).name}</span><span>${f0(f.k*r)} kcal</span></button></div>`;
     }else{
       const q=norm(T.query.trim());
-      const res=FOODS.filter(f=>!q||norm(f.name).includes(q)).slice(0,q?12:8);
-      body=(T.foodTab==='photo'?photoBlock():'')+`<div style="padding:14px 20px 10px"><input id="q" class="inp" placeholder="Hledat potravinu nebo nápoj" value="${esc(T.query)}"></div>
+      const all=[...S.foods,...FOODS];
+      const words=q.split(/\s+/).filter(Boolean);
+      const res=all.filter(f=>words.every(w=>norm(f.name+' '+(f.brand||'')).includes(w))).slice(0,q?20:8);
+      body=(T.foodTab==='photo'?photoBlock():'')+`<div style="padding:14px 20px 10px"><input id="q" class="inp" type="search" enterkeyhint="search" autocomplete="off" placeholder="Hledat potravinu, nápoj nebo čárový kód" value="${esc(T.query)}"></div>
       <small style="padding:4px 20px 6px;text-transform:uppercase;letter-spacing:.08em;font-weight:600">${q?'Výsledky · '+res.length:'Naposledy použité'}</small>
-      ${res.map(f=>`<button class="r1" data-a="pick" data-v="${f.id}"><span><b style="font-size:15px">${f.name}</b><br><span class="muted small">${f.g} ${f.u||'g'} · B ${Math.round(f.p*f.g/100)} · S ${Math.round(f.c*f.g/100)} · T ${Math.round(f.f*f.g/100)} g</span></span><b>${f0(f.k*f.g/100)}</b></button>`).join('')}`;
+      ${res.map(foodRow).join('')}${q?offBlock():''}`;
     }
   }else if(T.foodTab==='fav'){
     body=`<small style="padding:16px 20px 6px;text-transform:uppercase;letter-spacing:.08em;font-weight:600">Často přidávané · jedním klepnutím</small>
@@ -482,7 +709,8 @@ document.addEventListener('click',ev=>{
     case 'pick':T.sel=v;T.grams=FM[v].g;break;
     case 'clearSel':T.sel=null;break;
     case 'gstep':{const f=FM[T.sel];const st=f.u==='ml'?50:10;T.grams=Math.max(st,T.grams+Number(v)*st);break;}
-    case 'addSel':{const e=mk(T.sel,T.grams,S.meal);if(T.photo){e.img=T.photo;T.photo=null;}addEntry(e,'Přidáno: '+e.name+' · '+f0(e.kcal)+' kcal');break;}
+    case 'offSearch':offSearch();return;
+    case 'addSel':{rememberFood(FM[T.sel]);const e=mk(T.sel,T.grams,S.meal);if(T.photo){e.img=T.photo;T.photo=null;}addEntry(e,'Přidáno: '+e.name+' · '+f0(e.kcal)+' kcal');break;}
     case 'addFav':{const e=mk(v,FM[v].g,S.meal);addEntry(e,'Přidáno: '+e.name+' · '+f0(e.kcal)+' kcal');break;}
     case 'key':T.quick=v==='⌫'?T.quick.slice(0,-1):(T.quick+v).replace(/^0+(?=\d)/,'').slice(0,4);break;
     case 'addQuick':{const kc=parseInt(T.quick||'0',10);if(!kc)break;addEntry({uid:newUid(),name:'Rychlé přidání',g:'',u:'',kcal:kc,p:0,c:0,f:0,meal:S.meal},'Přidáno '+kc+' kcal');break;}
@@ -526,8 +754,12 @@ document.addEventListener('change',ev=>{
   render();
 });
 
+document.addEventListener('keydown',ev=>{
+  if(ev.target.id==='q'&&ev.key==='Enter'){ev.preventDefault();ev.target.blur();offSearch();}
+});
+
 document.addEventListener('input',ev=>{
-  if(ev.target.id==='q'){T.query=ev.target.value;render();}
+  if(ev.target.id==='q'){T.query=ev.target.value;T.offErr='';render();}
 });
 
 document.documentElement.style.setProperty('--bg',BG[S.bg][1]);

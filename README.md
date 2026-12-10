@@ -8,3 +8,8 @@ Osobní aplikace na sledování příjmu a výdeje kalorií. Jeden soubor HTML b
 - `icons/` – ikony
 
 Data se ukládají jen v telefonu (localStorage).
+
+## Potraviny
+
+- Vestavěný seznam asi 180 běžných českých potravin a jídel (funguje offline, hodnoty jsou orientační).
+- Balené výrobky se hledají v [Open Food Facts](https://world.openfoodfacts.org) (zdarma, licence ODbL), i podle čárového kódu. Vybraný výrobek se uloží do telefonu.
