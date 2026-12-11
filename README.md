@@ -13,3 +13,11 @@ Data se ukládají jen v telefonu (localStorage).
 
 - Vestavěný seznam asi 400 běžných českých potravin a jídel (funguje offline, hodnoty jsou orientační).
 - Balené výrobky se hledají v [Open Food Facts](https://world.openfoodfacts.org) (zdarma, licence ODbL), i podle čárového kódu. Vybraný výrobek se uloží do telefonu.
+
+## Kroky a aktivní kalorie ze Zdraví (zkratka)
+
+Webová aplikace nemá přístup k Apple Zdraví. Zkratka „Kalorie“ v aplikaci Zkratky přečte dnešní kroky a aktivní energii a zkopíruje do schránky text:
+
+    KALORIE;kroky=8432;kcal=612
+
+V aplikaci pak stačí klepnout na „Vložit ze schránky“ (sekce Výdej). Aktivní energie ze Zdraví nahradí odhad z kroků a aktivit, aby se nic nepočítalo dvakrát. Nepovinně lze přidat `;datum=RRRR-MM-DD`, aplikace pak odmítne hodnoty z jiného dne. Funguje i adresa `?kroky=8432&kcal=612`.

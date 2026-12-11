@@ -53,7 +53,7 @@ small{display:block;font-size:11px;color:var(--muted)}
 .duo b span{font-size:12px;font-weight:400;color:var(--muted)}
 .mbar{height:4px;background:var(--sub);margin-top:6px}
 .mbar i{display:block;height:100%;background:var(--text)}
-.btn{border:1px solid var(--line);background:transparent;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px;margin-right:6px}
+.btn{border:1px solid var(--line);background:transparent;color:inherit;display:inline-block;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px;margin-right:6px}
 .btnBig{width:100%;border:0;background:var(--acc);color:#fff;padding:16px;font-size:16px;font-weight:800;cursor:pointer;text-align:left;display:flex;justify-content:space-between}
 .btnLine{border:0;background:transparent;color:var(--acc2);font-weight:800;padding:12px 20px;cursor:pointer;display:block;width:100%;text-align:left;font-size:14px}
 .note{padding:10px 20px;font-size:12px;color:var(--muted);border-top:2px solid var(--line);margin:0;line-height:1.5}
@@ -534,7 +534,7 @@ const ymd=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 const dayAgo=n=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()-n);};
 const todayStr=()=>ymd(new Date());
 const KEY='kalorie-standalone-v1';
-const PERSIST=['day','history','weights','steps','foods','entries','activities','alcohol','water','weight','height','age','sex','goal','rate','budget','fast','bg','meal','tab'];
+const PERSIST=['health','day','history','weights','steps','foods','entries','activities','alcohol','water','weight','height','age','sex','goal','rate','budget','fast','bg','meal','tab'];
 
 let uidSeq=0;
 const newUid=()=>'u'+Date.now().toString(36)+(uidSeq++);
@@ -543,7 +543,7 @@ const mk=(id,g,meal)=>{const f=FM[id],r=g/100;return{uid:newUid(),id,name:f.name
 function defaults(){
   return {
     tab:'today',meal:'vecere',
-    day:'',history:{},weights:{},steps:0,
+    health:null,day:'',history:{},weights:{},steps:0,
     entries:[],activities:[],
     foods:[],alcohol:[],water:0,weight:82,height:182,age:34,sex:'m',goal:'lose',rate:0.5,budget:'day',fast:false,bg:'cream'
   };
@@ -567,7 +567,7 @@ function rollover(){
   const t=todayStr();
   if(S.day===t)return false;
   if(S.day)S.history[S.day]=dayTotals();
-  S.day=t;S.entries=[];S.activities=[];S.alcohol=[];S.water=0;S.steps=0;
+  S.day=t;S.entries=[];S.activities=[];S.alcohol=[];S.water=0;S.steps=0;S.health=null;
   return true;
 }
 function save(){
@@ -582,7 +582,7 @@ function save(){
 
 let S=load();
 S.foods.forEach(f=>{FM[f.id]=f;});
-let T={actMode:'calc',ak:'',scan:'',off:null,offQ:'',offBusy:false,offErr:'',photo:null,sheet:null,plus:false,foodTab:'search',query:'',sel:null,grams:100,quick:'',act:'beh',actInt:1,am:30,as:0,ad:0,statsMode:'pv',toast:''};
+let T={healthWait:false,pasteBox:false,healthErr:'',actMode:'calc',ak:'',scan:'',off:null,offQ:'',offBusy:false,offErr:'',photo:null,sheet:null,plus:false,foodTab:'search',query:'',sel:null,grams:100,quick:'',act:'beh',actInt:1,am:30,as:0,ad:0,statsMode:'pv',toast:''};
 let toastTimer=null;
 
 const f0=v=>Math.round(v).toLocaleString('cs-CZ');
@@ -607,9 +607,11 @@ function actCalc(kind,min,sec,dist,intIdx){
 
 function calc(){
   const bmr=10*S.weight+6.25*S.height-5*S.age+(S.sex==='m'?5:-161);
-  const stepsK=Math.round((S.steps||0)*S.weight*0.0005);
-  const sport=S.activities.reduce((a,x)=>a+x.kcal,0);
-  const burn=bmr+stepsK+sport;
+  // Aktivní energie ze Zdraví už obsahuje kroky i tréninky z hodinek, proto se s nimi nesčítá
+  const hk=S.health?S.health.kcal:null;
+  const stepsK=hk!=null?0:Math.round((S.steps||0)*S.weight*0.0005);
+  const sport=hk!=null?0:S.activities.reduce((a,x)=>a+x.kcal,0);
+  const burn=bmr+(hk!=null?hk:stepsK+sport);
   const delta=S.goal==='keep'?0:(S.goal==='lose'?-1:1)*S.rate*7700/7;
   const target=burn+delta;
   const tot=S.entries.reduce((a,e)=>({k:a.k+e.kcal,p:a.p+e.p,c:a.c+e.c,f:a.f+e.f}),{k:0,p:0,c:0,f:0});
@@ -654,7 +656,7 @@ function viewToday(C){
     const rows=items.map(e=>`<div class="item"><span>${e.img?`<img src="${e.img}" style="width:36px;height:36px;object-fit:cover;margin-right:8px;vertical-align:middle">`:''}${esc(e.name)}${e.g!==''?`<span class="muted">· ${e.g} ${e.u}</span>`:''}</span><span class="row gap"><span>${f0(e.kcal)}</span><button class="x" data-a="delFood" data-v="${e.uid}" aria-label="Smazat">×</button></span></div>`).join('');
     return `<section class="meal"><div class="row between"><b>${m.name}</b><span class="row gap"><span>${k?f0(k)+' kcal':''}</span><button class="plus" data-a="openFood" data-v="${m.key}" aria-label="Přidat do ${m.name}">+</button></span></div>${rows||`<div class="muted small" style="padding-top:4px">Zatím nic · zbývá ${f0(Math.max(0,C.remaining))} kcal</div>`}</section>`;
   }).join('');
-  const acts=S.activities.map(a=>`<div class="item"><span><b>${esc(a.name)}</b> ${esc(a.dur||(a.min?a.min+' min':''))}<br><span class="muted small">${esc(a.meta)}</span></span><span class="row gap"><span class="acc">+${f0(a.kcal)}</span><button class="x" data-a="delAct" data-v="${a.uid}" aria-label="Smazat">×</button></span></div>`).join('');
+  const acts=S.activities.map(a=>`<div class="item"><span><b>${esc(a.name)}</b> ${esc(a.dur||(a.min?a.min+' min':''))}<br><span class="muted small">${esc(a.meta)}${S.health?' · už v aktivní energii ze Zdraví':''}</span></span><span class="row gap"><span class="${S.health?'muted':'acc'}"${S.health?' style="text-decoration:line-through"':''}>+${f0(a.kcal)}</span><button class="x" data-a="delAct" data-v="${a.uid}" aria-label="Smazat">×</button></span></div>`).join('');
   const alc=S.alcohol.map(a=>`<div class="item small"><span>${esc(a.name)}</span><span class="row gap">${f0(a.kcal)}<button class="x" data-a="delAlc" data-v="${a.uid}" aria-label="Smazat">×</button></span></div>`).join('');
   return `
   <header class="head"><div class="kicker">${C.dateLabel}</div><h1>Dnes</h1></header>
@@ -690,10 +692,53 @@ function viewToday(C){
   <section class="section" style="padding-top:18px"><h3>Výdej</h3></section>
   <div style="border-top:2px solid var(--line)">
     <div class="item" style="padding:10px 20px;border-top:0"><span><b>Bazální metabolismus</b><br><span class="muted small">Mifflin–St Jeor · ${S.weight} kg, ${S.height} cm, ${S.age} let</span></span><span>${f0(C.bmr)}</span></div>
-    <div class="item" style="padding:10px 20px"><span><b>Kroky</b> <input class="inp" id="steps" data-in="steps" type="number" inputmode="numeric" min="0" placeholder="0" value="${S.steps||''}" style="width:110px;display:inline-block;padding:6px 8px;margin-left:6px" aria-label="Počet kroků dnes"><br><span class="muted small">Opište z aplikace Zdraví, iPhone je webové aplikaci nepředá</span></span><span>${f0(C.stepsK)}</span></div>
+    <div class="item" style="padding:10px 20px"><span><b>Kroky</b> <input class="inp" id="steps" data-in="steps" type="number" inputmode="numeric" min="0" placeholder="0" value="${S.steps||''}" style="width:110px;display:inline-block;padding:6px 8px;margin-left:6px" aria-label="Počet kroků dnes"><br><span class="muted small">${S.health?'Ze Zdraví, kcal jsou v aktivní energii':'Opište ze Zdraví, nebo načtěte zkratkou'}</span></span><span>${S.health?'—':f0(C.stepsK)}</span></div>
+    ${healthBlock()}
     ${acts}
     <button class="btnLine" data-a="openAct">+ Přidat aktivitu</button>
   </div>`;
+}
+
+const SHORTCUT='Kalorie';
+function healthBlock(){
+  const got=S.health?`<div class="item" style="padding:10px 20px"><span><b>Aktivní energie ze Zdraví</b><br><span class="muted small">Načteno ${esc(S.health.at||'')} · kroky i tréninky z hodinek</span></span><span class="row gap"><span class="acc">+${f0(S.health.kcal)}</span><button class="x" data-a="delHealth" aria-label="Zrušit načtení">×</button></span></div>`:'';
+  const paste=T.healthWait?`<button class="btnBig" style="margin:0 0 8px" data-a="pasteHealth"><span>Vložit hodnoty ze Zdraví</span><span>›</span></button>`:'';
+  const manual=T.pasteBox?`<div style="margin-top:8px"><input class="inp" id="hpaste" placeholder="Sem vložte text ze zkratky (podržte prst › Vložit)" autocomplete="off"><button class="btn" data-a="pasteManual">Načíst</button></div>`:'';
+  const err=T.healthErr?`<p class="small" style="color:var(--acc2);margin:6px 0 0">${esc(T.healthErr)}</p>`:'';
+  return got+`<div style="padding:10px 20px;border-top:1px solid var(--sub)">${paste}<div class="row gap" style="flex-wrap:wrap"><a class="btn" style="margin:0;text-decoration:none" href="shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}" data-a="runShortcut">${S.health?'Načíst znovu ze Zdraví':'Načíst ze Zdraví'}</a><button class="btn" style="margin:0" data-a="pasteHealth">Vložit ze schránky</button></div>${manual}${err}</div>`;
+}
+// Text ze zkratky: KALORIE;kroky=8432;kcal=612;datum=2026-12-11 (čísla mohou mít mezery a desetinnou čárku)
+function parseHealth(txt){
+  if(!txt||!/kalorie/i.test(txt))return null;
+  const num=k=>{const m=new RegExp(k+'\\s*=\\s*([^;&\\n]+)','i').exec(txt);if(!m)return null;const v=parseFloat(m[1].replace(/[\s\u00a0\u202f]/g,'').replace(',','.'));return isFinite(v)?v:null;};
+  const kcal=num('kcal'),kroky=num('kroky');
+  const dm=/datum\s*=\s*(\d{4}-\d{2}-\d{2})/i.exec(txt);
+  if(kcal==null&&kroky==null)return null;
+  return {kcal:kcal==null?null:Math.round(kcal),steps:kroky==null?null:Math.round(kroky),date:dm?dm[1]:null};
+}
+function applyHealth(h,src){
+  if(!h){T.healthErr='V textu nejsou hodnoty ze zkratky. Spusťte nejdřív zkratku „'+SHORTCUT+'“.';return false;}
+  if(h.date&&h.date!==S.day){T.healthErr='Hodnoty jsou ze dne '+h.date+', ne z dneška. Spusťte zkratku znovu.';return false;}
+  if(h.steps!=null)S.steps=Math.min(200000,h.steps);
+  if(h.kcal!=null){const d=new Date();S.health={kcal:Math.min(10000,h.kcal),steps:S.steps,at:pad2(d.getHours())+':'+pad2(d.getMinutes())};}
+  T.healthErr='';T.healthWait=false;T.pasteBox=false;
+  save();showToast('Ze Zdraví: '+f0(S.steps||0)+' kroků'+(h.kcal!=null?' · '+f0(h.kcal)+' kcal':''));
+  return true;
+}
+async function pasteHealth(){
+  try{
+    const txt=await navigator.clipboard.readText();
+    applyHealth(parseHealth(txt));
+  }catch(e){T.pasteBox=true;T.healthErr='Schránku se nepodařilo přečíst. Vložte text ručně do pole.';}
+  render();
+}
+function importFromUrl(){
+  try{
+    const q=new URLSearchParams(location.search);
+    if(!q.has('kcal')&&!q.has('kroky'))return;
+    applyHealth(parseHealth('KALORIE;'+['kroky','kcal','datum'].filter(k=>q.has(k)).map(k=>k+'='+q.get(k)).join(';')));
+    history.replaceState(null,'',location.pathname);
+  }catch(e){}
 }
 
 function viewStats(C){
@@ -877,7 +922,7 @@ function photoBlock(){
 
 function foodRow(f){
   const sub=(f.brand?esc(f.brand)+' · ':'')+`${f.g} ${f.u||'g'} · B ${Math.round(f.p*f.g/100)} · S ${Math.round(f.c*f.g/100)} · T ${Math.round(f.f*f.g/100)} g`;
-  return `<button class="r1" data-a="pick" data-v="${esc(f.id)}"><span><b style="font-size:15px">${esc(f.name)}</b><br><span class="muted small">${sub}</span></span><b>${f0(f.k*f.g/100)}</b></button>`;
+  return `<button class="r1" data-a="pick" data-v="${esc(f.id)}"><span><b style="font-size:15px">${esc(f.name)}</b><br><span class="muted small">${sub}</span></span><b style="white-space:nowrap">${f0(f.k*f.g/100)} <span class="muted" style="font-weight:400">›</span></b></button>`;
 }
 function offBlock(){
   const q=T.query.trim();
@@ -926,6 +971,7 @@ async function offSearch(){
     }
     foods.forEach(f=>{if(!FM[f.id])FM[f.id]=f;});
     T.off=foods;
+    if(/^\d{8,14}$/.test(q)&&foods.length===1&&T.query.trim()===q){T.sel=foods[0].id;T.grams=foods[0].g;}
   }catch(e){
     T.off=null;
     T.offErr=e.message==='limit'?'Databáze teď hlásí moc dotazů. Zkuste to za minutu.':'Hledání se nepovedlo. Zkontrolujte připojení a zkuste to znovu.';
@@ -957,7 +1003,7 @@ function viewFood(){
       const words=q.split(/\s+/).filter(Boolean);
       const res=all.filter(f=>words.every(w=>norm(f.name+' '+(f.brand||'')).includes(w))).slice(0,q?20:8);
       body=(T.foodTab==='photo'?photoBlock():'')+`<div style="padding:14px 20px 10px"><input id="q" class="inp" type="search" enterkeyhint="search" autocomplete="off" placeholder="Hledat potravinu, nápoj nebo čárový kód" value="${esc(T.query)}"></div>
-      <small style="padding:4px 20px 6px;text-transform:uppercase;letter-spacing:.08em;font-weight:600">${q?'Výsledky · '+res.length:'Naposledy použité'}</small>
+      ${q&&!res.length?'':`<small style="padding:4px 20px 6px;text-transform:uppercase;letter-spacing:.08em;font-weight:600">${q?'Výsledky · '+res.length:'Naposledy použité'}</small>`}
       ${res.map(foodRow).join('')}${q?offBlock():''}`;
     }
   }else if(T.foodTab==='fav'){
@@ -1068,6 +1114,10 @@ document.addEventListener('click',ev=>{
       T.sheet=null;S.tab='today';showToast(r.a.name+' · +'+f0(r.kcal)+' kcal k výdeji');
       break;
     }
+    case 'runShortcut':T.healthWait=true;T.healthErr='';setTimeout(render,400);return;
+    case 'pasteHealth':pasteHealth();return;
+    case 'pasteManual':{const el=document.getElementById('hpaste');applyHealth(parseHealth(el&&el.value));break;}
+    case 'delHealth':S.health=null;break;
     case 'actMode':T.actMode=v;break;
     case 'addActWatch':{
       const kc=Math.min(10000,parseInt(T.ak||'0',10)||0);
@@ -1123,7 +1173,7 @@ document.addEventListener('input',ev=>{
 });
 
 document.documentElement.style.setProperty('--bg',BG[S.bg][1]);
-rollover();save();
+rollover();importFromUrl();save();
 render();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.day!==todayStr())render();});
 
