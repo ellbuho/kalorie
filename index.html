@@ -292,12 +292,13 @@ const MEALS=[{key:'snidane',name:'Snídaně'},{key:'obed',name:'Oběd'},{key:'sv
 const ACTS=[{id:'beh',name:'Běh',met:9.8},{id:'kolo',name:'Kolo',met:7.5},{id:'posilovna',name:'Posilovna',met:5},{id:'plavani',name:'Plavání',met:7},{id:'chuze',name:'Chůze',met:3.5},{id:'joga',name:'Jóga',met:2.5}];
 const INTS=[{l:'Lehká',m:0.75},{l:'Střední',m:1},{l:'Vysoká',m:1.25}];
 const BG={cream:['Krémová','#F4EEE3'],sage:['Šalvěj','#E6EFE8'],lavender:['Levandule','#ECE8F3'],sky:['Nebeská','#E3EDF4']};
-const SAMPLE_IN=[2050,2480,1890,1980,2120,1950];
-const SAMPLE_OUT=[2610,2400,2550,2720,2590,2680];
-const WT=[85.4,85.0,84.3,84.1,83.5,83.0,82.6];
-const DAYS=['Pá','So','Ne','Po','Út','St','Čt'];
+const WD=['Ne','Po','Út','St','Čt','Pá','So'];
+const pad2=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const dayAgo=n=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()-n);};
+const todayStr=()=>ymd(new Date());
 const KEY='kalorie-standalone-v1';
-const PERSIST=['foods','entries','activities','alcohol','water','weight','height','age','sex','goal','rate','budget','fast','bg','meal','tab'];
+const PERSIST=['day','history','weights','steps','foods','entries','activities','alcohol','water','weight','height','age','sex','goal','rate','budget','fast','bg','meal','tab'];
 
 let uidSeq=0;
 const newUid=()=>'u'+Date.now().toString(36)+(uidSeq++);
@@ -306,9 +307,9 @@ const mk=(id,g,meal)=>{const f=FM[id],r=g/100;return{uid:newUid(),id,name:f.name
 function defaults(){
   return {
     tab:'today',meal:'vecere',
-    entries:[['vlocky',60,'snidane'],['banan',120,'snidane'],['mleko',250,'snidane'],['kure',150,'obed'],['ryze',200,'obed'],['avokado',70,'obed'],['skyr',150,'svacina'],['jablko',150,'svacina']].map(x=>mk(x[0],x[1],x[2])),
-    activities:[{uid:'a900',name:'Běh',min:45,sec:0,dur:'45 min',kcal:520,meta:'Z hodinek · 6:10 · Ø tep 152 · 7,4 km'}],
-    foods:[],alcohol:[],water:1250,weight:82,height:182,age:34,sex:'m',goal:'lose',rate:0.5,budget:'day',fast:false,bg:'cream'
+    day:'',history:{},weights:{},steps:0,
+    entries:[],activities:[],
+    foods:[],alcohol:[],water:0,weight:82,height:182,age:34,sex:'m',goal:'lose',rate:0.5,budget:'day',fast:false,bg:'cream'
   };
 }
 function load(){
@@ -317,9 +318,29 @@ function load(){
     const raw=localStorage.getItem(KEY);
     if(raw){const saved=JSON.parse(raw);PERSIST.forEach(k=>{if(saved[k]!==undefined)d[k]=saved[k];});}
   }catch(e){}
+  // Starší verze neměla dny: dosavadní záznamy patří k dnešku, ukázková aktivita „z hodinek“ pryč
+  if(!d.day){d.day=todayStr();d.activities=d.activities.filter(a=>a.uid!=='a900');}
   return d;
 }
+function dayTotals(){
+  const C=calc();
+  return {in:Math.round(C.intake),out:Math.round(C.burn),steps:S.steps||0};
+}
+// Nový den: včerejšek se uloží do historie a dnešek začne od nuly
+function rollover(){
+  const t=todayStr();
+  if(S.day===t)return false;
+  if(S.day)S.history[S.day]=dayTotals();
+  S.day=t;S.entries=[];S.activities=[];S.alcohol=[];S.water=0;S.steps=0;
+  return true;
+}
 function save(){
+  if(S.day===todayStr()){
+    const tt=dayTotals();
+    if(tt.in>0||S.activities.length||S.steps)S.history[S.day]=tt;else delete S.history[S.day];
+  }
+  const cut=ymd(dayAgo(400));
+  Object.keys(S.history).forEach(k=>{if(k<cut)delete S.history[k];});
   try{const o={};PERSIST.forEach(k=>o[k]=S[k]);localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}
 }
 
@@ -350,7 +371,7 @@ function actCalc(kind,min,sec,dist,intIdx){
 
 function calc(){
   const bmr=10*S.weight+6.25*S.height-5*S.age+(S.sex==='m'?5:-161);
-  const stepsK=Math.round(8432*S.weight*0.0005);
+  const stepsK=Math.round((S.steps||0)*S.weight*0.0005);
   const sport=S.activities.reduce((a,x)=>a+x.kcal,0);
   const burn=bmr+stepsK+sport;
   const delta=S.goal==='keep'?0:(S.goal==='lose'?-1:1)*S.rate*7700/7;
@@ -360,12 +381,11 @@ function calc(){
   const intake=tot.k+alcK;
   const balance=intake-burn;
   const remaining=target-intake;
-  const wIn=[...SAMPLE_IN,intake],wOut=[...SAMPLE_OUT,burn];
-  const avgIn=avg(wIn),avgOut=avg(wOut);
   const weekTarget=target*7;
-  const weekRem=weekTarget-(SAMPLE_IN.reduce((x,y)=>x+y,0)+intake);
-  const wChg=S.weight-WT[0];
-  const adaptBurn=avgIn-wChg*7700/56;
+  const dow=(new Date().getDay()+6)%7;
+  let weekIn=intake;
+  for(let n=1;n<=dow;n++){const h=S.history[ymd(dayAgo(n))];if(h)weekIn+=h.in;}
+  const weekRem=weekTarget-weekIn;
   const pT=Math.round(S.weight*(S.goal==='gain'?2:S.goal==='lose'?1.8:1.6));
   const fT=Math.round(target*0.27/9);
   const cT=Math.max(0,Math.round((target-pT*4-fT*9)/4));
@@ -377,7 +397,7 @@ function calc(){
   ];
   let dateLabel=new Date().toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long'});
   dateLabel=dateLabel.charAt(0).toUpperCase()+dateLabel.slice(1);
-  return {bmr,stepsK,sport,burn,delta,target,intake,alcK,balance,remaining,wIn,wOut,avgIn,avgOut,weekRem,weekTarget,adaptBurn,pT,fT,cT,macros,dateLabel,tot};
+  return {bmr,stepsK,sport,burn,delta,target,intake,alcK,balance,remaining,weekRem,weekTarget,pT,fT,cT,macros,dateLabel,tot};
 }
 
 function seg(opts,cur,act){
@@ -434,48 +454,71 @@ function viewToday(C){
   <section class="section" style="padding-top:18px"><h3>Výdej</h3></section>
   <div style="border-top:2px solid var(--line)">
     <div class="item" style="padding:10px 20px;border-top:0"><span><b>Bazální metabolismus</b><br><span class="muted small">Mifflin–St Jeor · ${S.weight} kg, ${S.height} cm, ${S.age} let</span></span><span>${f0(C.bmr)}</span></div>
-    <div class="item" style="padding:10px 20px"><span><b>Kroky</b> 8 432</span><span>${f0(C.stepsK)}</span></div>
+    <div class="item" style="padding:10px 20px"><span><b>Kroky</b> <input class="inp" id="steps" data-in="steps" type="number" inputmode="numeric" min="0" placeholder="0" value="${S.steps||''}" style="width:110px;display:inline-block;padding:6px 8px;margin-left:6px" aria-label="Počet kroků dnes"><br><span class="muted small">Opište z aplikace Zdraví, iPhone je webové aplikaci nepředá</span></span><span>${f0(C.stepsK)}</span></div>
     ${acts}
     <button class="btnLine" data-a="openAct">+ Přidat aktivitu</button>
   </div>`;
 }
 
 function viewStats(C){
-  const scale=3200;
+  const days=[6,5,4,3,2,1,0].map(n=>{const d=dayAgo(n);const key=ymd(d);const h=n===0?{in:Math.round(C.intake),out:Math.round(C.burn)}:S.history[key];return {n,label:n===0?'Dnes':WD[d.getDay()],h:h&&h.in>0?h:null};});
+  const full=days.filter(d=>d.h&&d.n>0);
+  const avgIn=full.length?avg(full.map(d=>d.h.in)):null,avgOut=full.length?avg(full.map(d=>d.h.out)):null;
+  const scale=Math.max(2500,...days.filter(d=>d.h).map(d=>Math.max(d.h.in,d.h.out)))*1.05;
   let chart;
   if(T.statsMode==='pv'){
-    chart=`<div class="week">${DAYS.map((d,i)=>`<div class="col"><div class="pair"><i class="in" style="height:${C.wIn[i]/scale*100}%"></i><i class="out" style="height:${C.wOut[i]/scale*100}%"></i></div><small>${d}</small></div>`).join('')}</div>`;
+    chart=`<div class="week">${days.map(d=>`<div class="col"><div class="pair">${d.h?`<i class="in" style="height:${d.h.in/scale*100}%"></i><i class="out" style="height:${d.h.out/scale*100}%"></i>`:''}</div><small>${d.label}</small></div>`).join('')}</div>`;
   }else{
-    chart=`<div class="week">${DAYS.map((d,i)=>{const b=C.wIn[i]-C.wOut[i];const h=Math.min(130,Math.abs(b)/1500*130);return `<div class="col"><div style="height:150px;display:flex;flex-direction:column;justify-content:flex-end;width:100%"><i style="display:block;height:${h}px;width:60%;margin:0 auto;background:${b>0?'var(--acc)':'var(--text)'}"></i></div><small>${sgn(b)}</small></div>`;}).join('')}</div>`;
+    chart=`<div class="week">${days.map(d=>{if(!d.h)return `<div class="col"><div style="height:150px"></div><small>${d.label}<br>—</small></div>`;const b=d.h.in-d.h.out;const h=Math.min(130,Math.abs(b)/1500*130);return `<div class="col"><div style="height:150px;display:flex;flex-direction:column;justify-content:flex-end;width:100%"><i style="display:block;height:${h}px;width:60%;margin:0 auto;background:${b>0?'var(--acc)':'var(--text)'}"></i></div><small>${d.label}<br>${sgn(b)}</small></div>`;}).join('')}</div>`;
   }
-  const wt=WT.concat(S.weight);
-  const mn=Math.min(...wt)-0.3,mx=Math.max(...wt)+0.3;
-  const pts=wt.map((v,i)=>`${(i*320/7+4).toFixed(1)},${(6+(mx-v)/(mx-mn)*78).toFixed(1)}`).join(' ');
-  const diffWeight=(S.weight-WT[0]).toFixed(1).replace('.',',');
-  const watchDiff=C.avgOut-C.adaptBurn;
+  const cut=ymd(dayAgo(56));
+  const wts=Object.entries(S.weights).filter(([k])=>k>=cut).sort((a,b)=>a[0]<b[0]?-1:1);
+  let weightBlock;
+  if(wts.length>=2){
+    const vals=wts.map(x=>x[1]);
+    const mn=Math.min(...vals)-0.3,mx=Math.max(...vals)+0.3;
+    const t0=new Date(wts[0][0]).getTime(),span=Math.max(1,new Date(wts[wts.length-1][0]).getTime()-t0);
+    const pts=wts.map(([k,v])=>`${(4+(new Date(k).getTime()-t0)/span*322).toFixed(1)},${(6+(mx-v)/(mx-mn)*78).toFixed(1)}`).join(' ');
+    const diff=vals[vals.length-1]-vals[0];
+    weightBlock=`<div class="row gap" style="align-items:baseline"><span style="font-size:34px;font-weight:800">${vals[vals.length-1].toFixed(1).replace('.',',')} kg</span><span class="acc" style="font-weight:700">${diff>0?'+':diff<0?'−':''}${Math.abs(diff).toFixed(1).replace('.',',')} kg</span></div>
+    <svg viewBox="0 0 330 92" width="100%" height="92" style="display:block;margin-top:8px"><line x1="0" y1="91" x2="330" y2="91" stroke="#d6cfc3" stroke-width="1"/><polyline points="${pts}" fill="none" stroke="#201e1d" stroke-width="2"/></svg>
+    <small style="margin-top:4px">${wts.length} vážení od ${new Date(wts[0][0]).toLocaleDateString('cs-CZ')}</small>`;
+  }else{
+    weightBlock=`<p class="muted small" style="margin:0">Zatím ${wts.length?'jedno vážení':'žádné vážení'}. Váhu zapisujte v Profilu, graf se ukáže od dvou vážení.</p>`;
+  }
+  // Výdej podle trendu váhy: průměrný příjem minus změna váhy × 7 700 kcal
+  let real;
+  if(wts.length>=2){
+    const first=wts[0],last=wts[wts.length-1];
+    const nd=Math.round((new Date(last[0])-new Date(first[0]))/864e5);
+    const logged=Object.entries(S.history).filter(([k,h])=>k>=first[0]&&k<last[0]&&h.in>0&&k!==S.day);
+    if(nd>=14&&logged.length>=nd*0.8){
+      const aIn=avg(logged.map(x=>x[1].in)),aOut=avg(logged.map(x=>x[1].out));
+      const byW=aIn-(last[1]-first[1])*7700/nd;
+      real=`<div style="padding:0 20px 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:12px;color:var(--muted)">
+        <div>Odhad aplikace<br><b style="font-size:17px;color:var(--text)">${f0(aOut)}</b></div>
+        <div>Podle váhy<br><b style="font-size:17px;color:var(--text)">${f0(byW)}</b></div>
+        <div>Rozdíl<br><b style="font-size:17px;color:var(--acc2)">${sgn(aOut-byW)}</b></div>
+      </div><p class="note">Za ${nd} dní (${logged.length} dní se záznamem). Výdej podle váhy = průměrný příjem minus změna váhy × 7 700 kcal/kg. Kladný rozdíl znamená, že aplikace odhaduje výdej výš, než ukazuje váha. Cíl se tím nemění.</p>`;
+    }
+  }
+  if(!real)real=`<p class="note">Porovnání odhadovaného výdeje se skutečným podle váhy se ukáže, až budete mít aspoň 14 dní mezi prvním a posledním vážením a zapsané jídlo ve většině z nich.</p>`;
+  const any=full.length>0;
   return `
   <header class="head"><div class="kicker">Posledních 7 dní</div><h1>Statistiky</h1></header>
   <section class="trio">
-    <div><small>Ø příjem</small><b>${f0(C.avgIn)}</b></div>
-    <div><small>Ø výdej</small><b>${f0(C.avgOut)}</b></div>
-    <div><small>Ø bilance</small><b class="acc">${sgn(C.avgIn-C.avgOut)}</b></div>
+    <div><small>Ø příjem</small><b>${any?f0(avgIn):'—'}</b></div>
+    <div><small>Ø výdej</small><b>${any?f0(avgOut):'—'}</b></div>
+    <div><small>Ø bilance</small><b class="acc">${any?sgn(avgIn-avgOut):'—'}</b></div>
   </section>
+  <p class="note">${any?`Průměr z ${full.length} ${full.length===1?'dne':'dní'} se zapsaným jídlem, bez dneška.`:'Průměry se ukážou od zítřka, až bude první celý den zapsaný.'} Výdej je odhad aplikace: bazální metabolismus, kroky a aktivity.</p>
   <div class="section row between"><h3>Týden</h3>${seg([['pv','Příjem / výdej'],['bal','Bilance']],T.statsMode,'statsMode')}</div>
   ${chart}
-  <div class="days" style="display:none"></div>
-  <p class="note">${T.statsMode==='pv'?'Černá = příjem, šedá = výdej. Dnešek je neúplný.':`Čárkovaně cíl ${sgn(C.delta)} kcal / den. Červeně dny s přebytkem.`}</p>
+  <p class="note">${T.statsMode==='pv'?'Černá = příjem, šedá = výdej. Dnešek je neúplný, prázdné dny nemají záznam.':'Červeně dny s přebytkem.'}</p>
   <div class="section row between"><h3>Váha</h3><small>8 týdnů</small></div>
-  <div style="padding:0 20px 16px">
-    <div class="row gap" style="align-items:baseline"><span style="font-size:34px;font-weight:800">${S.weight.toFixed(1).replace('.',',')} kg</span><span class="acc" style="font-weight:700">${diffWeight} kg</span></div>
-    <svg viewBox="0 0 330 92" width="100%" height="92" style="display:block;margin-top:8px"><line x1="0" y1="91" x2="330" y2="91" stroke="#d6cfc3" stroke-width="1"/><polyline points="${pts}" fill="none" stroke="#201e1d" stroke-width="2"/></svg>
-  </div>
+  <div style="padding:0 20px 16px">${weightBlock}</div>
   <div class="section"><h3>Skutečný výdej</h3></div>
-  <div style="padding:0 20px 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:12px;color:var(--muted)">
-    <div>Hodinky<br><b style="font-size:17px;color:var(--text)">${f0(C.avgOut)}</b></div>
-    <div>Podle váhy<br><b style="font-size:17px;color:var(--text)">${f0(C.adaptBurn)}</b></div>
-    <div>Rozdíl<br><b style="font-size:17px;color:var(--acc2)">${sgn(watchDiff)}</b></div>
-  </div>
-  <p class="note">Výdej z trendu váhy za 8 týdnů (7 700 kcal na kg). Rozdíl ukazuje, o kolik hodinky odhadují výdej výš. Denní cíl se tím zatím nemění.</p>`;
+  ${real}`;
 }
 
 function viewProfile(C){
@@ -497,6 +540,7 @@ function viewProfile(C){
   <div class="section"><h3>Tělo</h3></div>
   <div style="border-top:2px solid var(--line)">
     ${bodyRow('Váha',S.weight.toFixed(1).replace('.',',')+' kg','weight',0.1)}
+    <div class="stepRow"><span class="muted small">${S.weights[S.day]!=null?'Dnešní váha je zapsaná do statistik.':'Dnes ještě nezapsáno. Upravte váhu, nebo ji potvrďte.'}</span>${S.weights[S.day]!=null?'':'<button class="btn" style="margin:0" data-a="logWeight">Zapsat váhu</button>'}</div>
     ${bodyRow('Výška',S.height+' cm','height',1)}
     ${bodyRow('Věk',S.age+' let','age',1)}
     <div class="stepRow"><span>Pohlaví</span>${seg([['m','Muž'],['f','Žena']],S.sex,'sex').replace('class="segs"','class="segs" style="width:180px"')}</div>
@@ -709,6 +753,7 @@ function viewAct(){
 }
 
 function render(){
+  if(rollover())save();
   const C=calc();
   let body;
   if(S.tab==='today')body=viewToday(C);
@@ -787,7 +832,8 @@ document.addEventListener('click',ev=>{
     case 'budget':S.budget=v;break;
     case 'fast':S.fast=v==='true';break;
     case 'bg':S.bg=v;break;
-    case 'body':{const [k,st]=v.split(':');const d=Number(st);S[k]=Math.round((S[k]+d)*10)/10;if(k!=='weight')S[k]=Math.round(S[k]);break;}
+    case 'body':{const [k,st]=v.split(':');const d=Number(st);S[k]=Math.round((S[k]+d)*10)/10;if(k!=='weight')S[k]=Math.round(S[k]);else S.weights[S.day]=S.weight;break;}
+    case 'logWeight':S.weights[S.day]=S.weight;showToast('Váha zapsána');break;
     case 'statsMode':T.statsMode=v;break;
   }
   document.documentElement.style.setProperty('--bg',BG[S.bg][1]);
@@ -800,6 +846,7 @@ document.addEventListener('change',ev=>{
   if(!el.dataset||!el.dataset.in)return;
   const k=el.dataset.in;
   if(k==='photo'){loadPhoto(el.files&&el.files[0]);return;}
+  if(k==='steps'){S.steps=Math.min(100000,Math.max(0,parseInt(el.value||'0',10)||0));save();render();return;}
   if(k==='am')T.am=Math.max(0,parseInt(el.value||'0',10)||0);
   if(k==='as')T.as=Math.min(59,Math.max(0,parseInt(el.value||'0',10)||0));
   if(k==='ad')T.ad=Math.max(0,parseFloat(el.value||'0')||0);
@@ -815,7 +862,9 @@ document.addEventListener('input',ev=>{
 });
 
 document.documentElement.style.setProperty('--bg',BG[S.bg][1]);
+rollover();save();
 render();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.day!==todayStr())render();});
 
 // Offline režim: service worker uloží aplikaci do telefonu
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
