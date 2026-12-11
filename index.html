@@ -325,7 +325,7 @@ function save(){
 
 let S=load();
 S.foods.forEach(f=>{FM[f.id]=f;});
-let T={off:null,offQ:'',offBusy:false,offErr:'',photo:null,sheet:null,plus:false,foodTab:'search',query:'',sel:null,grams:100,quick:'',act:'beh',actInt:1,am:30,as:0,ad:0,statsMode:'pv',toast:''};
+let T={scan:'',off:null,offQ:'',offBusy:false,offErr:'',photo:null,sheet:null,plus:false,foodTab:'search',query:'',sel:null,grams:100,quick:'',act:'beh',actInt:1,am:30,as:0,ad:0,statsMode:'pv',toast:''};
 let toastTimer=null;
 
 const f0=v=>Math.round(v).toLocaleString('cs-CZ');
@@ -532,15 +532,67 @@ function loadPhoto(file){
       c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       T.photo=c.toDataURL('image/jpeg',0.7);
-      render();
+      T.scan='busy';render();
+      scanBarcode(img).then(code=>{
+        if(code){T.scan='found';T.query=code;T.off=null;render();offSearch();}
+        else{T.scan='none';render();}
+      });
     };
     img.src=reader.result;
   };
   reader.readAsDataURL(file);
 }
 
+// Čárový kód z fotky: nejdřív vestavěný BarcodeDetector (Android, Chrome), jinak knihovna ZXing (iPhone)
+let zxingP=null;
+function loadZxing(){
+  if(window.ZXing)return Promise.resolve(window.ZXing);
+  if(!zxingP)zxingP=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='vendor/zxing.min.js';sc.onload=()=>ok(window.ZXing);sc.onerror=()=>{zxingP=null;ko(new Error('zxing'));};document.head.appendChild(sc);});
+  return zxingP;
+}
+async function scanBarcode(img){
+  try{
+    if('BarcodeDetector' in window){
+      const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
+      const r=await det.detect(img);
+      if(r&&r[0]&&r[0].rawValue)return r[0].rawValue;
+    }
+  }catch(e){}
+  let Z;
+  try{Z=await loadZxing();}catch(e){return null;}
+  const hints=new Map();
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);
+  hints.set(Z.DecodeHintType.TRY_HARDER,true);
+  const reader=new Z.MultiFormatReader();reader.setHints(hints);
+  for(const max of [1000,1600,640]){
+    for(const rot of [0,90]){
+      const sc=Math.min(1,max/Math.max(img.width,img.height));
+      const w=Math.round(img.width*sc),h=Math.round(img.height*sc);
+      const c=document.createElement('canvas');
+      c.width=rot?h:w;c.height=rot?w:h;
+      const x=c.getContext('2d');
+      if(rot){x.translate(h,0);x.rotate(Math.PI/2);}
+      x.drawImage(img,0,0,w,h);
+      const d=x.getImageData(0,0,c.width,c.height).data;
+      const lum=new Uint8ClampedArray(c.width*c.height);
+      for(let i=0,j=0;i<lum.length;i++,j+=4)lum[i]=(d[j]*299+d[j+1]*587+d[j+2]*114)/1000;
+      try{
+        const bmp=new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(lum,c.width,c.height)));
+        const res=reader.decode(bmp);
+        if(res&&res.getText())return res.getText();
+      }catch(e){}
+      await new Promise(r=>setTimeout(r,0));
+    }
+  }
+  return null;
+}
+
 function photoBlock(){
-  return `<div style="padding:14px 20px 4px"><label class="btn" style="display:inline-block;margin:0;cursor:pointer">📷 Vyfotit nebo vybrat fotku<input type="file" accept="image/*" capture="environment" data-in="photo" style="display:none"></label></div>${T.photo?`<div style="padding:8px 20px 0"><img src="${T.photo}" style="width:100%;max-height:240px;object-fit:cover;border:1px solid var(--line)"></div>`:''}<p class="note">Automatické rozpoznání zatím není. Fotku uložíme k jídlu, potravinu a gramy vyberte níže.</p>`;
+  const msg=T.scan==='busy'?'Hledám na fotce čárový kód…'
+    :T.scan==='found'?'Čárový kód nalezen, výrobek hledám níže v Open Food Facts.'
+    :T.scan==='none'?'Na fotce jsem čárový kód nenašel. Zkuste vyfotit kód zblízka, rovně a ostře, nebo ho opište do pole níže. Fotku i tak uložíme k jídlu.'
+    :'Vyfoťte čárový kód na obalu a výrobek se dohledá sám. Fotku jídla bez kódu uložíme k záznamu, potravinu pak vyberte níže.';
+  return `<div style="padding:14px 20px 4px"><label class="btn" style="display:inline-block;margin:0;cursor:pointer">📷 Vyfotit nebo vybrat fotku<input type="file" accept="image/*" capture="environment" data-in="photo" style="display:none"></label></div>${T.photo?`<div style="padding:8px 20px 0"><img src="${T.photo}" style="width:100%;max-height:240px;object-fit:cover;border:1px solid var(--line)"></div>`:''}<p class="note">${msg}</p>`;
 }
 
 function foodRow(f){
@@ -705,7 +757,7 @@ document.addEventListener('click',ev=>{
     case 'openAct':T.sheet='act';T.plus=false;break;
     case 'close':T.sheet=null;T.sel=null;break;
     case 'meal':S.meal=v;break;
-    case 'ftab':T.foodTab=v;T.sel=null;break;
+    case 'ftab':T.foodTab=v;T.sel=null;T.scan='';break;
     case 'pick':T.sel=v;T.grams=FM[v].g;break;
     case 'clearSel':T.sel=null;break;
     case 'gstep':{const f=FM[T.sel];const st=f.u==='ml'?50:10;T.grams=Math.max(st,T.grams+Number(v)*st);break;}

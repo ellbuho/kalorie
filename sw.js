@@ -1,6 +1,6 @@
 // Kalorie – service worker
 // Při každé změně aplikace zvyš číslo verze, ať se stará mezipaměť smaže.
-const VERSION = 'kalorie-v2';
+const VERSION = 'kalorie-v3';
 const SHELL = [
   './',
   './index.html',
@@ -9,7 +9,8 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './icons/favicon-32.png'
+  './icons/favicon-32.png',
+  './vendor/zxing.min.js'
 ];
 
 self.addEventListener('install', event => {
