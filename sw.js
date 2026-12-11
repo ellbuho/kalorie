@@ -1,6 +1,6 @@
 // Kalorie – service worker
 // Při každé změně aplikace zvyš číslo verze, ať se stará mezipaměť smaže.
-const VERSION = 'kalorie-v4';
+const VERSION = 'kalorie-v5';
 const SHELL = [
   './',
   './index.html',
