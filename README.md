@@ -21,3 +21,7 @@ Webová aplikace nemá přístup k Apple Zdraví. Zkratka „Kalorie“ v aplika
     KALORIE;kroky=8432;kcal=612
 
 V aplikaci pak stačí klepnout na „Vložit ze schránky“ (sekce Výdej). Aktivní energie ze Zdraví nahradí odhad z kroků a aktivit, aby se nic nepočítalo dvakrát. Nepovinně lze přidat `;datum=RRRR-MM-DD`, aplikace pak odmítne hodnoty z jiného dne. Funguje i adresa `?kroky=8432&kcal=612`.
+
+### Automaticky přes Supabase
+
+Zkratka může místo schránky poslat hodnoty do vlastního projektu Supabase (funkce `put_health`) a Kalorie si je při otevření stáhnou (`get_health`). Nastavení databáze je v `supabase/setup.sql`: tabulky mají zapnuté RLS bez pravidel, číst a zapisovat jde jen přes obě funkce a jen s tajným kódem, který se vygeneruje při spuštění skriptu a v repozitáři není. Adresa, veřejný klíč a tajný kód se zadávají v Profilu a zůstávají jen v telefonu.

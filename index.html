@@ -582,7 +582,7 @@ function save(){
 
 let S=load();
 S.foods.forEach(f=>{FM[f.id]=f;});
-let T={healthWait:false,pasteBox:false,healthErr:'',actMode:'calc',ak:'',scan:'',off:null,offQ:'',offBusy:false,offErr:'',photo:null,sheet:null,plus:false,foodTab:'search',query:'',sel:null,grams:100,quick:'',act:'beh',actInt:1,am:30,as:0,ad:0,statsMode:'pv',toast:''};
+let T={syncMsg:'',syncOk:true,healthWait:false,pasteBox:false,healthErr:'',actMode:'calc',ak:'',scan:'',off:null,offQ:'',offBusy:false,offErr:'',photo:null,sheet:null,plus:false,foodTab:'search',query:'',sel:null,grams:100,quick:'',act:'beh',actInt:1,am:30,as:0,ad:0,statsMode:'pv',toast:''};
 let toastTimer=null;
 
 const f0=v=>Math.round(v).toLocaleString('cs-CZ');
@@ -700,12 +700,62 @@ function viewToday(C){
 }
 
 const SHORTCUT='Kalorie';
+// Propojení se Supabase: adresa, veřejný klíč a tajný kód jsou jen v tomto telefonu, ne v repozitáři
+const SYNC_KEY='kalorie-sync-v1';
+let SYNC=null;try{SYNC=JSON.parse(localStorage.getItem(SYNC_KEY)||'null');}catch(e){}
+let syncAt=0;
+function syncHeaders(){
+  const h={'apikey':SYNC.key,'Content-Type':'application/json'};
+  if(/^eyJ/.test(SYNC.key))h.Authorization='Bearer '+SYNC.key; // starší „anon“ klíč
+  return h;
+}
+async function syncHealth(force){
+  if(!SYNC||(!force&&Date.now()-syncAt<15000))return;
+  syncAt=Date.now();
+  try{
+    const r=await fetch(SYNC.url.replace(/\/+$/,'')+'/rest/v1/rpc/get_health',{method:'POST',headers:syncHeaders(),body:JSON.stringify({p_token:SYNC.token,p_since:ymd(dayAgo(7))})});
+    if(!r.ok){const t=await r.text();throw new Error(/Neplatný/.test(t)?'Neplatný tajný kód.':r.status===401||r.status===403?'Neplatný klíč nebo adresa.':'Server odpověděl chybou '+r.status+'.');}
+    const rows=await r.json();
+    rollover();
+    const bmr=calc().bmr;
+    let today=null;
+    rows.forEach(x=>{
+      if(x.day===S.day){today=x;return;}
+      const h=S.history[x.day];
+      if(h&&x.active_kcal!=null){h.out=Math.round(bmr+x.active_kcal);if(x.steps!=null)h.steps=x.steps;}
+    });
+    if(today){
+      if(today.steps!=null)S.steps=today.steps;
+      if(today.active_kcal!=null){const d=new Date(today.updated_at);S.health={kcal:today.active_kcal,steps:S.steps,at:pad2(d.getHours())+':'+pad2(d.getMinutes()),remote:true};}
+    }
+    const n=new Date();
+    T.syncMsg=today?'Ze Zdraví načteno '+pad2(n.getHours())+':'+pad2(n.getMinutes())+(S.health&&S.health.at?', zkratka poslala data v '+S.health.at:'')+'.':'Dnes zkratka zatím nic neposlala.';
+    T.syncOk=true;T.healthWait=false;
+    save();
+  }catch(e){
+    T.syncOk=false;T.syncMsg='Načtení ze Zdraví se nepovedlo: '+(e.message&&!/fetch/i.test(e.message)?e.message:'zkontrolujte připojení k internetu.');
+  }
+  render();
+}
+function syncBlock(){
+  const v=k=>esc(SYNC&&SYNC[k]||'');
+  return `<div class="section"><h3>Propojení se Zdravím</h3></div>
+  <div style="padding:0 20px 14px">
+    <p class="muted small" style="margin:0 0 8px">Zkratka posílá dnešní kroky a aktivní kcal do vaší databáze Supabase a Kalorie si je při otevření stáhnou. Údaje níže zůstávají jen v tomto telefonu.</p>
+    <small style="margin:8px 0 4px">Adresa projektu (Project URL)</small><input class="inp" id="syncUrl" placeholder="https://xxxx.supabase.co" autocomplete="off" autocapitalize="off" spellcheck="false" value="${v('url')}">
+    <small style="margin:8px 0 4px">Veřejný klíč (Publishable key)</small><input class="inp" id="syncKey" placeholder="sb_publishable_…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${v('key')}">
+    <small style="margin:8px 0 4px">Tajný kód</small><input class="inp" id="syncTok" placeholder="kód z SQL skriptu" autocomplete="off" autocapitalize="off" spellcheck="false" value="${v('token')}">
+    <div class="row gap" style="flex-wrap:wrap;margin-top:8px"><button class="btn" style="margin:0" data-a="syncSave">Uložit a vyzkoušet</button>${SYNC?'<button class="btn" style="margin:0" data-a="syncOff">Odpojit</button>':''}</div>
+    ${T.syncMsg&&SYNC?`<p class="small" style="margin:8px 0 0;color:${T.syncOk?'var(--muted)':'var(--acc2)'}">${esc(T.syncMsg)}</p>`:''}
+  </div>`;
+}
 function healthBlock(){
   const got=S.health?`<div class="item" style="padding:10px 20px"><span><b>Aktivní energie ze Zdraví</b><br><span class="muted small">Načteno ${esc(S.health.at||'')} · kroky i tréninky z hodinek</span></span><span class="row gap"><span class="acc">+${f0(S.health.kcal)}</span><button class="x" data-a="delHealth" aria-label="Zrušit načtení">×</button></span></div>`:'';
-  const paste=T.healthWait?`<button class="btnBig" style="margin:0 0 8px" data-a="pasteHealth"><span>Vložit hodnoty ze Zdraví</span><span>›</span></button>`:'';
+  const synced=!!SYNC;
+  const paste=T.healthWait&&!synced?`<button class="btnBig" style="margin:0 0 8px" data-a="pasteHealth"><span>Vložit hodnoty ze Zdraví</span><span>›</span></button>`:'';
   const manual=T.pasteBox?`<div style="margin-top:8px"><input class="inp" id="hpaste" placeholder="Sem vložte text ze zkratky (podržte prst › Vložit)" autocomplete="off"><button class="btn" data-a="pasteManual">Načíst</button></div>`:'';
   const err=T.healthErr?`<p class="small" style="color:var(--acc2);margin:6px 0 0">${esc(T.healthErr)}</p>`:'';
-  return got+`<div style="padding:10px 20px;border-top:1px solid var(--sub)">${paste}<div class="row gap" style="flex-wrap:wrap"><a class="btn" style="margin:0;text-decoration:none" href="shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}" data-a="runShortcut">${S.health?'Načíst znovu ze Zdraví':'Načíst ze Zdraví'}</a><button class="btn" style="margin:0" data-a="pasteHealth">Vložit ze schránky</button></div>${manual}${err}</div>`;
+  return got+`<div style="padding:10px 20px;border-top:1px solid var(--sub)">${paste}<div class="row gap" style="flex-wrap:wrap"><a class="btn" style="margin:0;text-decoration:none" href="shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}" data-a="runShortcut">${S.health?'Načíst znovu ze Zdraví':'Načíst ze Zdraví'}</a>${synced?'':'<button class="btn" style="margin:0" data-a="pasteHealth">Vložit ze schránky</button>'}</div>${synced?`<p class="muted small" style="margin:6px 0 0">${esc(T.syncMsg||'Hodnoty se načtou samy při otevření aplikace.')}</p>`:''}${manual}${err}</div>`;
 }
 // Text ze zkratky: KALORIE;kroky=8432;kcal=612;datum=2026-12-11 (čísla mohou mít mezery a desetinnou čárku)
 function parseHealth(txt){
@@ -843,7 +893,8 @@ function viewProfile(C){
   <div class="macros" style="border-top:0">
     ${C.macros.map(m=>`<div><small>${m.label}</small><b style="font-size:18px">${m.t} g</b></div>`).join('')}
   </div>
-  <p class="note">Data se ukládají jen v tomto prohlížeči.</p>`;
+  ${syncBlock()}
+  <p class="note">Data se ukládají jen v tomto telefonu${SYNC?', ze Supabase se jen čtou kroky a aktivní kcal':''}.</p>`;
 }
 
 function loadPhoto(file){
@@ -1118,6 +1169,15 @@ document.addEventListener('click',ev=>{
     case 'pasteHealth':pasteHealth();return;
     case 'pasteManual':{const el=document.getElementById('hpaste');applyHealth(parseHealth(el&&el.value));break;}
     case 'delHealth':S.health=null;break;
+    case 'syncSave':{
+      const g=id=>(document.getElementById(id).value||'').trim();
+      let url=g('syncUrl'),key=g('syncKey'),token=g('syncTok');
+      if(url&&!/^https:\/\//.test(url))url='https://'+url;
+      if(!url||!key||!token){T.syncOk=false;T.syncMsg='Vyplňte všechna tři pole.';SYNC=SYNC||null;break;}
+      SYNC={url,key,token};try{localStorage.setItem(SYNC_KEY,JSON.stringify(SYNC));}catch(e){}
+      T.syncMsg='Zkouším spojení…';T.syncOk=true;render();syncHealth(true);return;
+    }
+    case 'syncOff':SYNC=null;try{localStorage.removeItem(SYNC_KEY);}catch(e){}T.syncMsg='';break;
     case 'actMode':T.actMode=v;break;
     case 'addActWatch':{
       const kc=Math.min(10000,parseInt(T.ak||'0',10)||0);
@@ -1175,7 +1235,8 @@ document.addEventListener('input',ev=>{
 document.documentElement.style.setProperty('--bg',BG[S.bg][1]);
 rollover();importFromUrl();save();
 render();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.day!==todayStr())render();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(S.day!==todayStr())render();syncHealth(T.healthWait);});
+syncHealth(true);
 
 // Offline režim: service worker uloží aplikaci do telefonu
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
